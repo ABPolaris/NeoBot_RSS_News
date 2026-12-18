@@ -1,4 +1,4 @@
-"""消息组装：内容选项、同订阅文章合并、3950 字与空行规则。"""
+"""消息组装：内容选项、同订阅文章合并、3950 字截断与空行规则。"""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ from NeoBot_RSS_News.composer import (
     MAX_MESSAGE_CHARS,
     pack_messages,
     render_article,
+    source_intro,
     starvation_warning,
 )
 from NeoBot_RSS_News.config import Config
@@ -64,15 +65,18 @@ def test_pack_joins_with_blank_line() -> None:
 def test_long_article_is_truncated_to_limit() -> None:
     item = article(body="正" * 5000)
     messages = pack_messages([item], "title_body")
+    assert len(messages) == 1
     assert len(messages[0].text) == MAX_MESSAGE_CHARS
+    assert messages[0].text.endswith("…")
 
 
-def test_pack_respects_limit_and_keeps_article_refs() -> None:
+def test_overflow_is_truncated_without_splitting() -> None:
     items = [article(str(index), body="正" * 2000) for index in range(3)]
     messages = pack_messages(items, "title_body")
-    assert len(messages) == 3
-    assert all(len(message.text) <= MAX_MESSAGE_CHARS for message in messages)
-    assert all(len(message.articles) == 1 for message in messages)
+    assert len(messages) == 1
+    assert len(messages[0].text) == MAX_MESSAGE_CHARS
+    assert messages[0].text.endswith("…")
+    assert [item.guid for item in messages[0].articles] == ["0", "1"]
 
 
 def test_exact_limit_stays_single_message() -> None:
@@ -81,6 +85,7 @@ def test_exact_limit_stays_single_message() -> None:
     messages = pack_messages([article(title=title, body=body)], "title_body")
     assert len(messages) == 1
     assert len(messages[0].text) == MAX_MESSAGE_CHARS
+    assert not messages[0].text.endswith("…")
 
 
 def test_starvation_warning() -> None:
@@ -92,21 +97,27 @@ def test_starvation_warning() -> None:
     assert starvation_warning(Config(), 0) is None
 
 
-def test_prefix_appears_on_each_message_and_counts_toward_limit() -> None:
+def test_source_intro() -> None:
+    assert source_intro("IT之家") == "我从IT之家看到这样的文章："
+
+
+def test_prefix_appears_at_start_and_counts_toward_limit() -> None:
     items = [
         article("a", title="A", link="", body="", summary=""),
         article("b", title="B", link="", body="", summary=""),
     ]
-    messages = pack_messages(items, "title", prefix="源（简称）：")
-    assert messages[0].text == "源（简称）：\nA\n\nB"
+    prefix = source_intro("测试源")
+    messages = pack_messages(items, "title", prefix=prefix)
+    assert messages[0].text == f"{prefix}\nA\n\nB"
 
     long_items = [
         article(str(index), title="T" * 30, link="", body="", summary="")
         for index in range(3)
     ]
     messages = pack_messages(
-        long_items, "title", limit=40, prefix="源（简称）："
+        long_items, "title", limit=40, prefix=prefix
     )
-    assert len(messages) == 3
-    assert all(message.text.startswith("源（简称）：\n") for message in messages)
-    assert all(len(message.text) <= 40 for message in messages)
+    assert len(messages) == 1
+    assert len(messages[0].text) == 40
+    assert messages[0].text.startswith(f"{prefix}\n")
+    assert messages[0].text.endswith("…")

@@ -12,6 +12,7 @@ from NeoBot_RSS_News.commands import (
     MUTED,
     NOT_FOUND,
 )
+from NeoBot_RSS_News.composer import MAX_MESSAGE_CHARS
 from NeoBot_RSS_News.config import Config
 from NeoBot_RSS_News.models import FeedEntry, FeedResult
 from NeoBot_RSS_News.storage import RssNewsStore
@@ -97,8 +98,8 @@ async def test_random_news_private(plugin_env: Any) -> None:
     assert len(plugin_env.adapter.messages) == 1
     assert plugin_env.adapter.messages[0][0] == 123456
     assert plugin_env.adapter.messages[0][1] in {
-        "中新网文章",
-        "IT之家文章",
+        "我从中新网要闻导读看到这样的文章：\n中新网文章",
+        "我从IT之家看到这样的文章：\nIT之家文章",
     }
     assert plugin_env.adapter.group_messages == []
 
@@ -146,7 +147,9 @@ async def test_random_news_pulls_due_source(plugin_env: Any) -> None:
     assert fetcher.calls == [
         "https://www.chinanews.com.cn/rss/importnews.xml"
     ]
-    assert plugin_env.adapter.messages == [(123456, "拉取的新文章")]
+    assert plugin_env.adapter.messages == [
+        (123456, "我从中新网要闻导读看到这样的文章：\n拉取的新文章")
+    ]
 
 
 async def test_private_default_source_is_lowest_weight(plugin_env: Any) -> None:
@@ -161,7 +164,9 @@ async def test_private_default_source_is_lowest_weight(plugin_env: Any) -> None:
     context = await plugin_env.run_command("RSS新闻", user_id=123456)
     await settle()
     assert context.replies == []
-    assert plugin_env.adapter.messages == [(123456, "中新网文章")]
+    assert plugin_env.adapter.messages == [
+        (123456, "我从中新网要闻导读看到这样的文章：\n中新网文章")
+    ]
 
 
 async def test_private_source_by_nickname_or_full_name(plugin_env: Any) -> None:
@@ -178,8 +183,8 @@ async def test_private_source_by_nickname_or_full_name(plugin_env: Any) -> None:
     await plugin_env.run_command("RSS新闻", "IT之家", user_id=123456)
     await settle()
     assert plugin_env.adapter.messages == [
-        (123456, "IT之家文章"),
-        (123456, "IT之家文章"),
+        (123456, "我从IT之家看到这样的文章：\nIT之家文章"),
+        (123456, "我从IT之家看到这样的文章：\nIT之家文章"),
     ]
 
 
@@ -237,8 +242,8 @@ async def test_all_news_order_limits_and_interval(plugin_env: Any) -> None:
     await plugin_env.run_command("所有RSS新闻", user_id=123456)
     await settle()
     assert plugin_env.adapter.messages == [
-        (123456, "中新网要闻导读（中新网）：\nA1\n\nA2"),
-        (123456, "IT之家（之家）：\nB1"),
+        (123456, "我从中新网要闻导读看到这样的文章：\nA1\n\nA2"),
+        (123456, "我从IT之家看到这样的文章：\nB1"),
     ]
     assert sleeps == [2.0]
 
@@ -258,7 +263,23 @@ async def test_all_news_pulls_due_source(plugin_env: Any) -> None:
     await plugin_env.run_command("RSS新闻", "中新网", user_id=123456)
     await settle()
     assert fetcher.calls == ["https://www.chinanews.com.cn/rss/importnews.xml"]
-    assert plugin_env.adapter.messages == [(123456, "拉取的新文章")]
+    assert plugin_env.adapter.messages == [
+        (123456, "我从中新网要闻导读看到这样的文章：\n拉取的新文章")
+    ]
+
+
+async def test_long_news_message_is_truncated_with_ellipsis(
+    plugin_env: Any,
+) -> None:
+    await seed(plugin_env, {1: [entry("long", "长" * 5000)]})
+    await set_config(plugin_env, content_format="title")
+    await plugin_env.run_command("RSS新闻", user_id=123456)
+    await settle()
+    assert len(plugin_env.adapter.messages) == 1
+    message = plugin_env.adapter.messages[0][1]
+    assert message.startswith("我从中新网要闻导读看到这样的文章：\n")
+    assert len(message) == MAX_MESSAGE_CHARS
+    assert message.endswith("…")
 
 
 async def test_rss_list_private_and_group(plugin_env: Any) -> None:

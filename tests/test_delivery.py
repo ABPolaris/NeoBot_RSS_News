@@ -126,7 +126,9 @@ async def test_deliver_one_reads_cache_without_pull(store: RssNewsStore) -> None
     )
     await instance.deliver_one(source_id, 10001)
     assert fetcher.calls == []
-    assert sender.messages == [(10001, "第一篇")]
+    assert sender.messages == [
+        (10001, "我从A看到这样的文章：\n第一篇")
+    ]
 
 
 async def test_deliver_one_pulls_when_due(store: RssNewsStore) -> None:
@@ -139,7 +141,9 @@ async def test_deliver_one_pulls_when_due(store: RssNewsStore) -> None:
     )
     await instance.deliver_one(source_id, 10001)
     assert fetcher.calls == ["https://a.example/rss"]
-    assert sender.messages == [(10001, "拉取文章")]
+    assert sender.messages == [
+        (10001, "我从A看到这样的文章：\n拉取文章")
+    ]
     subscription = await store.get_subscription(source_id)
     assert subscription is not None and subscription.pull_at == NOW
 
@@ -159,7 +163,9 @@ async def test_deliver_one_pull_failure_still_sends_cache(store: RssNewsStore) -
     )
     await instance.deliver_one(source_id, 10001)
     assert fetcher.calls == ["https://a.example/rss"]
-    assert sender.messages == [(10001, "缓存文章")]
+    assert sender.messages == [
+        (10001, "我从A看到这样的文章：\n缓存文章")
+    ]
     subscription = await store.get_subscription(source_id)
     assert subscription is not None and subscription.pull_at == NOW - 7200
 
@@ -182,7 +188,10 @@ async def test_pull_failure_is_retried_on_next_request(store: RssNewsStore) -> N
     fetcher.entries = [entry("g1", "恢复后的文章")]
     await instance.deliver_one(source_id, 10002)
     assert fetcher.calls == ["https://a.example/rss", "https://a.example/rss"]
-    assert sender.messages[-1] == (10002, "恢复后的文章")
+    assert sender.messages[-1] == (
+        10002,
+        "我从A看到这样的文章：\n恢复后的文章",
+    )
     subscription = await store.get_subscription(source_id)
     assert subscription is not None and subscription.pull_at == NOW
 
@@ -229,8 +238,8 @@ async def test_deliver_all_order_and_limits(store: RssNewsStore) -> None:
     )
     await instance.deliver_all(10001)
     assert sender.messages == [
-        (10001, "A：\nA2\n\nA1"),
-        (10001, "B：\nB2"),
+        (10001, "我从A看到这样的文章：\nA2\n\nA1"),
+        (10001, "我从B看到这样的文章：\nB2"),
     ]
     assert sleeps == [2.0]
 
@@ -265,8 +274,8 @@ async def test_deliver_all_pulls_only_due_sources(store: RssNewsStore) -> None:
     await instance.deliver_all(10001)
     assert fetcher.calls == ["https://due.example/rss"]
     assert sender.messages == [
-        (10001, "最近：\n最近缓存"),
-        (10001, "到期：\n到期文章"),
+        (10001, "我从最近看到这样的文章：\n最近缓存"),
+        (10001, "我从到期看到这样的文章：\n到期文章"),
     ]
 
 
@@ -284,7 +293,9 @@ async def test_deliver_all_cleanup_removes_expired(store: RssNewsStore) -> None:
     )
     instance, _, sender = delivery(store, Config(content_format="title"))
     await instance.deliver_all(10001)
-    assert sender.messages == [(10001, "A：\n新文章")]
+    assert sender.messages == [
+        (10001, "我从A看到这样的文章：\n新文章")
+    ]
     assert await store.article_count() == 1
 
 
@@ -329,8 +340,12 @@ async def test_deliver_random_filters_source_and_sends_group(
     await instance.deliver_random("private", 10001, source_a)
     await instance.deliver_random("group", "20001", source_b)
     assert fetcher.calls == []
-    assert sender.messages == [(10001, "A文章")]
-    assert sender.group_messages == [("20001", "B文章")]
+    assert sender.messages == [
+        (10001, "我从A看到这样的文章：\nA文章")
+    ]
+    assert sender.group_messages == [
+        ("20001", "我从B看到这样的文章：\nB文章")
+    ]
 
 
 async def test_deliver_random_all_sources_picks_cached_article(
@@ -357,8 +372,8 @@ async def test_deliver_random_all_sources_picks_cached_article(
     )
     await instance.deliver_random("private", 10001)
     assert sender.messages in (
-        [(10001, "A文章")],
-        [(10001, "B文章")],
+        [(10001, "我从A看到这样的文章：\nA文章")],
+        [(10001, "我从B看到这样的文章：\nB文章")],
     )
 
 
@@ -387,7 +402,9 @@ async def test_deliver_random_pulls_only_selected_source(
     )
     await instance.deliver_random("private", 10001, source_a)
     assert fetcher.calls == ["https://a.example/rss"]
-    assert sender.messages == [(10001, "A新文章")]
+    assert sender.messages == [
+        (10001, "我从A看到这样的文章：\nA新文章")
+    ]
 
 
 async def test_deliver_random_without_articles_or_source(

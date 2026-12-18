@@ -7,7 +7,7 @@ import time
 from collections.abc import Awaitable, Callable
 from typing import Any, Protocol
 
-from .composer import MessageBundle, pack_messages
+from .composer import MessageBundle, pack_messages, source_intro
 from .config import Config
 from .models import Article, Subscription
 from .sender import MessageSender
@@ -66,7 +66,11 @@ class NewsDelivery:
         await self._send_bundles(
             "private",
             user_id,
-            pack_messages(articles, config.content_format),
+            pack_messages(
+                articles,
+                config.content_format,
+                prefix=source_intro(source.name),
+            ),
         )
 
     async def deliver_all(self, user_id: int) -> None:
@@ -97,7 +101,7 @@ class NewsDelivery:
             return
         bundles: list[MessageBundle] = []
         for subscription, articles in groups:
-            prefix = f"{subscription.display_name}："
+            prefix = source_intro(subscription.name)
             bundles.extend(
                 pack_messages(articles, config.content_format, prefix=prefix)
             )
@@ -132,11 +136,15 @@ class NewsDelivery:
         if picked is None:
             await self._send_text(target_kind, target_id, NO_ARTICLES)
             return
-        article, _source_name = picked
+        article, source_name = picked
         await self._send_bundles(
             target_kind,
             target_id,
-            pack_messages([article], config.content_format),
+            pack_messages(
+                [article],
+                config.content_format,
+                prefix=source_intro(source_name),
+            ),
         )
 
     async def _send_text(

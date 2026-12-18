@@ -2,8 +2,8 @@
 
 规则：
 - 单条消息最多 3950 个 Unicode 字符；
-- 同一订阅的文章之间空一行，超出上限立即切分；
-- 文章自身超过上限时截断。
+- 同一订阅的文章之间空一行；
+- 超出上限时截断，并在末尾加省略号。
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ from .config import Config, ContentFormat
 from .models import Article
 
 MAX_MESSAGE_CHARS = 3950
+ELLIPSIS = "…"
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,6 +24,12 @@ class MessageBundle:
 
     text: str
     articles: tuple[Article, ...]
+
+
+def source_intro(source_name: str) -> str:
+    """新闻消息的统一来源开头。"""
+
+    return f"我从{source_name}看到这样的文章："
 
 
 def render_article(article: Article, content_format: ContentFormat) -> str:
@@ -53,41 +60,44 @@ def pack_messages(
     limit: int = MAX_MESSAGE_CHARS,
     prefix: str = "",
 ) -> list[MessageBundle]:
-    """按文章顺序尽量合并，单条消息不超过 limit。
+    """按文章顺序合并为一条消息，超过 limit 时截断。
 
-    ``prefix`` 会加在每条消息最前面（例如“源名称（源简称）：\n”），
-    并占用该条消息的 3950 字额度。
+    ``prefix`` 会加在消息最前面（例如“我从源名称看到这样的文章：\n”），
+    并占用该条消息的 3950 字额度。截断时保留 ``prefix`` 在内的前
+    ``limit - 1`` 个字符，并追加省略号。
     """
 
+    if limit <= 0:
+        return []
     header = prefix.strip()
     header_line = f"{header}\n" if header else ""
-    if len(header_line) >= limit:
-        header_line = header_line[: max(0, limit - 1)]
-    content_limit = max(1, limit - len(header_line))
-
-    def bundle(texts: list[str], included: list[Article]) -> MessageBundle:
-        return MessageBundle(header_line + "\n\n".join(texts), tuple(included))
-
-    bundles: list[MessageBundle] = []
-    texts: list[str] = []
-    included: list[Article] = []
-    current_length = 0
+    rendered: list[tuple[Article, str]] = []
     for article in articles:
-        text = render_article(article, content_format)[:content_limit]
-        if not text:
-            continue
-        addition = len(text) + (2 if texts else 0)
-        if texts and current_length + addition > content_limit:
-            bundles.append(bundle(texts, included))
-            texts = []
-            included = []
-            current_length = 0
-        texts.append(text)
+        text = render_article(article, content_format)
+        if text:
+            rendered.append((article, text))
+    if not rendered:
+        return []
+    full_text = header_line + "\n\n".join(text for _, text in rendered)
+    if len(full_text) <= limit:
+        return [
+            MessageBundle(full_text, tuple(article for article, _ in rendered))
+        ]
+
+    visible_content = max(0, limit - 1 - len(header_line))
+    included: list[Article] = []
+    position = 0
+    for article, text in rendered:
+        if position >= visible_content:
+            break
         included.append(article)
-        current_length += len(text) + (2 if len(texts) > 1 else 0)
-    if texts:
-        bundles.append(bundle(texts, included))
-    return bundles
+        position += len(text) + 2
+    return [
+        MessageBundle(
+            full_text[: limit - 1] + ELLIPSIS,
+            tuple(included),
+        )
+    ]
 
 
 def starvation_warning(config: Config, subscription_count: int) -> str | None:
@@ -104,9 +114,11 @@ def starvation_warning(config: Config, subscription_count: int) -> str | None:
 
 
 __all__ = [
+    "ELLIPSIS",
     "MAX_MESSAGE_CHARS",
     "MessageBundle",
     "pack_messages",
     "render_article",
+    "source_intro",
     "starvation_warning",
 ]
