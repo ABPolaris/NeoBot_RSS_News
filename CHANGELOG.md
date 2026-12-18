@@ -1,5 +1,15 @@
 # Changelog
 
+<!-- qegg:release 0.3.1 -->
+## v0.3.1 - 2026-12-18
+
+### Bug Fixes
+
+- [`c6c5517`](https://github.com/ABPolaris/NeoBot_RSS_News/commit/c6c55176bc8de12931093b45a0acae01daef1e2a): 修复发布 0.3.0 时插件运行版本号未同步，导致重载失败的问题。
+
+**Full Changelog**: https://github.com/ABPolaris/NeoBot_RSS_News/compare/v0.3.0...v0.3.1
+<!-- qegg:release:end -->
+
 <!-- qegg:release 0.3.0 -->
 ## v0.3.0 - 2026-12-18
 
