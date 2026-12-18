@@ -22,6 +22,7 @@
 - 旧库迁移在 `storage.py`：版本 2 删除 `destinations`/`sent`、重建不含 `deleted_at` 的 `articles`、增加 `nickname` 并只为既有预设补一次简称；版本 3 去空白、重名追加 `-2`/`-3` 并建立名称唯一索引。用户清空简称后不得在重启时补回。
 - 不提交真实凭据、QQ 号、RSS 私密地址或用户数据；测试只用合成数据与保留地址。
 - `plugin.contract.json` 只由 `export` 生成；修改配置字段、动作或页面锚点时同步重新导出。
+- 发版时 `pyproject.toml`、`plugin.toml`、`__init__.py` 的 `Plugin(version=...)` 与 `plugin.contract.json` 的版本号必须一致，改版本后重新导出契约。
 - 说明书只引用 `config.*` 目标；页面锚点必须与 `web/index.html` 的 ID 一致。
 
 ## 验证与交付

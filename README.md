@@ -127,7 +127,7 @@ uv run --project ../NeoBot --no-sync python -m neobot_modloader.sdk export . --c
 uv run --project ../NeoBot --no-sync python ../NeoBot/scripts/plugin_ci.py . --output-dir ../NeoBot_RSS_News_acceptance
 ```
 
-本次实际验收：`plugin_ci` 全部阶段通过，`127 passed`，两次构建 SHA256 一致，ZIP 安装、启动、停止、重启、重载与外部配置冒烟通过。
+本次实际验收：`plugin_ci` 全部阶段通过，`128 passed`，两次构建 SHA256 一致，ZIP 安装、启动、停止、重启、重载与外部配置冒烟通过。
 
 测试覆盖：配置、名称唯一/空白规范化、昵称唯一/清空、v2→v3 迁移与重名去重、按需拉取与并发上限、失败不推进 `pull_at`、`/RSS新闻` 私聊/群聊/多源/未知源、`/所有RSS新闻` 顺序与限额、`/随机RSS新闻` 私聊/群聊拒绝/指定源/未知源、`/RSS列表`、`/设置昵称` 权限与重复、3950 字截断/200 字规则、SSRF、feedparser 重试、只读发送测试。
 

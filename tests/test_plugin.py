@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import tomllib
 from pathlib import Path
 from typing import Any
 
@@ -11,9 +13,22 @@ from NeoBot_RSS_News.config import Config
 def test_plugin_identity(plugin_env: Any) -> None:
     plugin = plugin_env.plugin
     assert plugin.name == "NeoBot_RSS_News"
-    assert plugin.version == "0.3.0-a4"
+    assert plugin.version == "0.3.1"
     assert plugin.config_model is not None
     assert plugin.config_model.__name__ == "Config"
+
+
+def test_plugin_version_matches_manifest_and_contract(plugin_env: Any) -> None:
+    root = Path(__file__).resolve().parents[1]
+    manifest = tomllib.loads((root / "plugin.toml").read_text(encoding="utf-8"))
+    contract = json.loads(
+        (root / "plugin.contract.json").read_text(encoding="utf-8")
+    )
+    assert (
+        plugin_env.plugin.version
+        == manifest["version"]
+        == contract["plugin"]["version"]
+    )
 
 
 def test_surface_contains_passive_actions_and_view(plugin_env: Any) -> None:

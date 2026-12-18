@@ -22,7 +22,7 @@
       "name": "python@neobot-rss-news",
       "path": ".",
       "resolver": "python",
-      "current": "0.3.0-a4",
+      "current": "0.3.0",
       "next": "0.3.0",
       "bump": "minor",
       "tag": "v0.3.0",
