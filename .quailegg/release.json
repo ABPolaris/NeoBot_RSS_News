@@ -1,10 +1,9 @@
 {
   "schema_version": 1,
-  "version": "0.3.0-a4",
-  "created_at": "2026-11-21T08:08:05.364647535Z",
+  "version": "0.3.0",
+  "created_at": "2026-12-18T12:30:54.592391086+08:00",
   "mode": "pr",
-  "channel": "alpha",
-  "fingerprint": "sha256:09def5deb94eab502ef711395f4a498de96bfded5ec36a4640cf84567a19bd0f",
+  "fingerprint": "sha256:d1fef5b1eae2e8adffb517c50b4ae2df5374f249cf47dec9fd48d6ee5578a644",
   "repo": {
     "host": "github.com",
     "owner": "ABPolaris",
@@ -16,29 +15,28 @@
       "uv run pytest -q"
     ],
     "skipped": true,
-    "at": "2026-11-21T08:08:05.364648016Z"
+    "at": "2026-12-18T12:30:54.592391356+08:00"
   },
   "packages": [
     {
       "name": "python@neobot-rss-news",
       "path": ".",
       "resolver": "python",
-      "current": "0.3.0-a3",
-      "next": "0.3.0-a4",
+      "current": "0.3.0-a4",
+      "next": "0.3.0",
       "bump": "minor",
-      "tag": "v0.3.0a4",
+      "tag": "v0.3.0",
       "publish": false
     }
   ],
   "releases": [
     {
-      "version": "0.3.0-a4",
-      "tag": "v0.3.0a4",
-      "previous_tag": "v0.3.0a3",
+      "version": "0.3.0",
+      "tag": "v0.3.0",
+      "previous_tag": "v0.2.0",
       "packages": [
         "python@neobot-rss-news"
-      ],
-      "prerelease": "alpha"
+      ]
     }
   ],
   "changes": [
@@ -91,6 +89,19 @@
       "body": "订阅名称增加唯一约束并禁止空白：v3 迁移会去掉历史名称中的空白、重名追加 `-2`/`-3`，新建和改名也会统一校验。",
       "commit": "a26b14d1afd1e60572fceb9f6217b8902f1785ad",
       "commit_url": "https://github.com/ABPolaris/NeoBot_RSS_News/commit/a26b14d1afd1e60572fceb9f6217b8902f1785ad",
+      "author": "ABPolaris"
+    },
+    {
+      "file": ".changes/news-format.md",
+      "type": "feat",
+      "scope": "News",
+      "bump": "minor",
+      "packages": [
+        "python@neobot-rss-news"
+      ],
+      "body": "三个新闻指令的消息都以“我从订阅全称看到这样的文章：”开头，超过 3950 字时改为截断并加省略号。",
+      "commit": "475a741c1a80d20f0e6a5d790a51bb3ae4b67345",
+      "commit_url": "https://github.com/ABPolaris/NeoBot_RSS_News/commit/475a741c1a80d20f0e6a5d790a51bb3ae4b67345",
       "author": "ABPolaris"
     },
     {
@@ -172,15 +183,7 @@
       "author": "ABPolaris"
     }
   ],
-  "previous_changes": [
-    ".changes/change.md",
-    ".changes/initial.md",
-    ".changes/qegg-changelog.md",
-    ".changes/quailegg.md",
-    ".changes/random-news.md",
-    ".changes/rss.md"
-  ],
   "qegg": {
-    "version": "0.12.0"
+    "version": "0.14.1"
   }
 }
